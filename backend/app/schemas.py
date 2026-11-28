@@ -1,5 +1,7 @@
 """API istek/yanıt şemaları (Pydantic). Girdi doğrulaması burada yapılır."""
-from pydantic import BaseModel, Field
+from typing import Literal
+
+from pydantic import AwareDatetime, BaseModel, Field
 
 
 class BidRequest(BaseModel):
@@ -99,3 +101,42 @@ class ErrorResponse(BaseModel):
     code: str
     message: str
     min_amount: int | None = None
+    attempts_left: int | None = None
+
+
+# ------------------------------------------------------------ randevu ve teslim
+class AppointmentProposal(BaseModel):
+    location: str = Field(min_length=3, max_length=200, description="Güvenli, açık bir buluşma yeri")
+    meeting_time: AwareDatetime = Field(description="Buluşma zamanı (saat dilimiyle, ör. 2026-12-01T15:00:00+03:00)")
+
+
+class CodeVerifyRequest(BaseModel):
+    code: str = Field(min_length=4, max_length=12, pattern=r"^\s*\d+\s*$")
+
+
+class OutcomeRequest(BaseModel):
+    outcome: Literal["CANCELLED", "NO_SHOW_BUYER", "NO_SHOW_SELLER", "ITEM_MISMATCH"]
+    description: str | None = Field(default=None, max_length=2000)
+
+
+class AppointmentOut(BaseModel):
+    id: int
+    auction_id: int
+    buyer_id: int
+    seller_id: int
+    agreed_price: int
+    location: str | None
+    meeting_time: str | None
+    buyer_accepted: bool
+    seller_accepted: bool
+    status: str
+    code_active: bool
+    code_expires_at: str | None
+    buyer_confirmed: bool
+    seller_confirmed: bool
+
+
+class IssuedCodeOut(BaseModel):
+    appointment_id: int
+    code: str = Field(description="Yalnızca bu yanıtta görünür; veritabanında özeti tutulur")
+    expires_at: str

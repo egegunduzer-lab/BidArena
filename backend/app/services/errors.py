@@ -80,3 +80,55 @@ class ListingQuotaExceeded(ListingError):
     def __init__(self, message: str, quota: int):
         super().__init__(message)
         self.quota = quota
+
+
+# ------------------------------------------------------------ randevu ve teslim
+class AppointmentError(DomainError):
+    """Buluşma randevusu ve teslim hatalarının temel sınıfı."""
+
+    code = "APPOINTMENT_ERROR"
+
+
+class AppointmentNotFound(AppointmentError):
+    code = "APPOINTMENT_NOT_FOUND"
+
+
+class NotAppointmentParty(AppointmentError):
+    """Kullanıcı bu randevunun alıcısı veya satıcısı değil ya da bu adım
+    onun rolüne ait değil (ör. kodu satıcı ister, alıcı doğrular)."""
+
+    code = "NOT_APPOINTMENT_PARTY"
+
+
+class InvalidAppointmentState(AppointmentError):
+    """İşlem randevunun şu anki durumunda yapılamaz."""
+
+    code = "INVALID_APPOINTMENT_STATE"
+
+
+class InvalidMeetingTime(AppointmentError):
+    """Buluşma zamanı geçmişte ya da henüz gelmedi (ör. 'gelmedi' bildirimi için)."""
+
+    code = "INVALID_MEETING_TIME"
+
+
+class CodeError(AppointmentError):
+    """Tek kullanımlık teslim kodu hatalarının temel sınıfı."""
+
+    code = "CODE_ERROR"
+
+
+class CodeInvalid(CodeError):
+    """Kod yanlış. Kalan deneme hakkı bildirilir."""
+
+    code = "CODE_INVALID"
+
+    def __init__(self, message: str, attempts_left: int):
+        super().__init__(message)
+        self.attempts_left = attempts_left
+
+
+class CodeExpired(CodeError):
+    """Kod yok, süresi dolmuş, kullanılmış ya da deneme hakkı bitmiş; alıcı yeni kod almalı."""
+
+    code = "CODE_EXPIRED"
