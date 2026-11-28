@@ -140,3 +140,28 @@ class IssuedCodeOut(BaseModel):
     appointment_id: int
     code: str = Field(description="Yalnızca bu yanıtta görünür; veritabanında özeti tutulur")
     expires_at: str
+
+
+# ------------------------------------------------------------ yedek alıcı
+class BackupCandidateOut(BaseModel):
+    user_id: int
+    bid_id: int
+    amount: int
+
+
+class BackupOfferOut(BaseModel):
+    id: int
+    auction_id: int
+    user_id: int
+    price: int
+    rank: int
+    status: str
+    expires_at: str
+
+
+class BackupResultOut(BaseModel):
+    auction_id: int
+    responded: BackupOfferOut | None
+    invited: BackupOfferOut | None
+    appointment_id: int | None
+    exhausted: bool

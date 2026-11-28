@@ -6,6 +6,7 @@ aralıklarla AuctionCloser.run_once() çağırır ve sonuçları WebSocket
 odalarına yayınlar:
     AUCTION_STARTED  başlama saati gelen açık artırma aktifleşti
     AUCTION_CLOSED   süre doldu, kazanan belirlendi (ya da teklif yok)
+Aynı turda süresi dolan yedek alıcı davetleri de kapatılır (BackupOfferService).
 
 Ayarlar (ortam değişkeni):
     AUCTION_CLOSER_ENABLED   "0" ise zamanlayıcı çalışmaz (testlerde kapalı)
@@ -17,8 +18,10 @@ import os
 
 from starlette.concurrency import run_in_threadpool
 
+from app.core.database import SessionLocal
 from app.core.websocket_manager import ConnectionManager
 from app.services.auction_service import AuctionCloser
+from app.services.backup_offer_service import BackupOfferService
 
 log = logging.getLogger("bidarena.scheduler")
 
@@ -41,6 +44,17 @@ async def run_closer_tick(closer: AuctionCloser, manager: ConnectionManager) -> 
     for closed in run.closed:
         log.info("Açık artırma %s kapandı, kazanan: %s", closed.auction_id, closed.winner_id)
         await manager.broadcast_to_auction(closed.auction_id, closed.to_event())
+    try:
+        # Süresi dolan yedek alıcı davetlerini kapatıp sıradakine geç (Issue #14).
+        await run_in_threadpool(expire_backup_offers)
+    except Exception:
+        log.exception("Yedek davet süre kontrolü başarısız")
+
+
+def expire_backup_offers() -> None:
+    with SessionLocal() as db:
+        for result in BackupOfferService(db).expire_due():
+            log.info("Açık artırma %s: süresi dolan yedek davet(ler) %s", result.auction_id, result.expired)
 
 
 async def auction_closer_loop(
