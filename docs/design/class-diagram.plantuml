@@ -1,4 +1,6 @@
 @startuml BidArena_Class_Diagram
+' Paket adlarındaki nokta (ör. bid_service.py) iç içe paket sayılmasın
+set separator none
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
 hide circle
@@ -335,7 +337,127 @@ package "Gerçek Zamanlı (websocket_manager.py)" {
 
 }
 
+' ---------------- İlan ve Kota ----------------
+package "İlan ve Kota (listing_service.py)" {
+  class ListingService {
+    - db : Session
+    + __init__(db: Session)
+    + create_listing(seller_id: int, draft: ListingDraft) : CreatedListing
+    + quota_status(seller_id: int) : QuotaStatus
+    - _active_subscription(seller_id: int, now: datetime, *, lock: bool) : Subscription
+    - _used(subscription_id: int) : int
+  }
+
+  class ListingDraft {
+    + title : str
+    + start_price : int
+    + min_increment : int
+    + duration_minutes : int
+  }
+
+  class QuotaStatus {
+    + quota : int
+    + used : int
+    + remaining : int
+    + to_dict() : dict
+  }
+
+  class CreatedListing {
+    + listing_id : int
+    + auction_id : int
+    + to_dict() : dict
+  }
+}
+
+' ---------------- Randevu ve Teslim ----------------
+package "Randevu ve Teslim (appointment_service.py)" {
+  class AppointmentPolicy {
+    + code_length : int = 6
+    + code_ttl : timedelta = 15 dk
+    + max_failed_attempts : int = 5
+    + completion_points : int = 10
+  }
+
+  class AppointmentService {
+    - db : Session
+    - policy : AppointmentPolicy
+    + get(appointment_id: int, user_id: int) : AppointmentView
+    + propose(appointment_id: int, user_id: int, location: str, meeting_time: datetime) : AppointmentView
+    + accept(appointment_id: int, user_id: int) : AppointmentView
+    + issue_code(appointment_id: int, user_id: int) : IssuedCode
+    + verify_code(appointment_id: int, user_id: int, code: str) : AppointmentView
+    + confirm_delivery(appointment_id: int, user_id: int) : AppointmentView
+    + report_outcome(appointment_id: int, user_id: int, outcome: str, description: str) : AppointmentView
+    - _lock(appointment_id: int) : Appointment
+  }
+
+  class AppointmentView {
+    + status : str
+    + code_active : bool
+    + to_dict() : dict
+  }
+
+  class IssuedCode {
+    + code : str
+    + expires_at : datetime
+    + to_dict() : dict
+  }
+}
+
+' ---------------- Yedek Alıcı ----------------
+package "Yedek Alıcı (backup_offer_service.py)" {
+  class BackupPolicy {
+    + offer_ttl : timedelta = 24 saat
+  }
+
+  class BackupOfferService {
+    - db : Session
+    - policy : BackupPolicy
+    + candidates(auction_id: int) : list[Candidate]
+    + invite_next(auction_id: int, seller_id: int) : BackupResult
+    + respond(offer_id: int, user_id: int, accept: bool) : BackupResult
+    + expire_due() : list[BackupResult]
+    - _lock_auction(auction_id: int) : Auction
+    - _invite(auction: Auction, now: datetime, result: BackupResult) : None
+  }
+
+  class Candidate {
+    + user_id : int
+    + bid_id : int
+    + amount : int
+  }
+
+  class BackupResult {
+    + invited : OfferView
+    + appointment_id : int
+    + exhausted : bool
+    + to_dict() : dict
+  }
+}
+
 ' ---------------- Servis ilişkileri ----------------
+ListingService ..> ListingDraft : alır
+ListingService ..> CreatedListing : üretir
+ListingService ..> QuotaStatus : üretir
+ListingService ..> Subscription : kilitler (FOR UPDATE)
+ListingService ..> Listing : kaydeder
+ListingService ..> Auction : açar
+
+AppointmentService o-- AppointmentPolicy : policy
+AppointmentService ..> Appointment : kilitler (FOR UPDATE)
+AppointmentService ..> DeliveryConfirmation : kaydeder
+AppointmentService ..> Dispute : açar
+AppointmentService ..> TrustEvent : kaydeder
+AppointmentService ..> AppointmentView : üretir
+AppointmentService ..> IssuedCode : üretir
+
+BackupOfferService o-- BackupPolicy : policy
+BackupOfferService ..> Auction : kilitler (FOR UPDATE)
+BackupOfferService ..> BackupOffer : kaydeder
+BackupOfferService ..> Appointment : açar
+BackupOfferService ..> Candidate : üretir
+BackupOfferService ..> BackupResult : üretir
+
 BidService o-- BidPolicy : policy
 BidService ..> BidOutcome : üretir
 BidService ..> PlacedBid : üretir

@@ -55,6 +55,10 @@ Backend hiçbir istemciye özel değildir: teklif REST ile (`POST /api/auctions/
 | 4-C Teklif motoru (WebSocket, minimum artış, sunucu saatiyle kapanış, anti-sniping, otomatik teklif, idempotency) | Tamam | `bid_service.py`, `test_bid_service.py`, `test_bid_concurrency.py` |
 | Bölüm 9: canlı teklif verebilen mobil alıcı uygulaması | Tamam (PWA) | `manifest.webmanifest`, `sw.js`, `LiveAuction.jsx` |
 | 4-D Koşullu kazanan ve randevu taslağı | Tamam | `auction_service.py`, `test_auction_close.py` |
+| 4-D / 4-E Senaryo 2: buluşma yeri/saati onayı, tek kullanımlık kod, çift taraflı teslim onayı, sonuç durumları | Tamam (yalnızca API) | `appointment_service.py`, `test_appointments.py` |
+| 4-F Senaryo 3: yedek alıcı daveti (sıra, süreli davet, ret/süre aşımında sıradaki) | Tamam (yalnızca API) | `backup_offer_service.py`, `test_backup_offers.py` |
+| 4-G Güven puanı (doğrulanmış olaylar, Strategy) | Tamam | `trust_service.py`, `trust_strategy.py`, `test_trust.py` |
+| 4-G Şikâyet / uyuşmazlık kaydı (otomatik ceza yok) | Kısmen (yönetici inceleme ekranı ve kanıt yükleme yok) | `appointment_service.py` (`Dispute` kaydı) |
 | 4-A İlan kotasının sunucuda kontrolü | Tamam | `listing_service.py`, `test_listing_quota.py` |
 | 4-B İlan açma, açık artırma listesi | Kısmen (filtre ve takip listesi yok) | `POST /api/listings`, `GET /api/auctions` |
 | 4-G Yeni hesap teklif sınırı, gerekçeli geçici kısıt | Tamam | `BidPolicy`, `test_bid_service.py` |
@@ -62,7 +66,7 @@ Backend hiçbir istemciye özel değildir: teklif REST ile (`POST /api/auctions/
 | Bölüm 8: çift onay ve tek aktif yedek davet kuralları | Veritabanında tamam | `schema.sql`, `test_db_rules.py` |
 | Bölüm 8: 100 eşzamanlı teklif, mükerrer istek, bitiş anı, otomatik limit | Tamam | `test_bid_concurrency.py` |
 
-Senaryo 2 (randevu onayı, tek kullanımlık kod, iki taraflı teslim onayı) ve Senaryo 3 (yedek alıcı daveti) ayrı işlerde geliştirilmektedir (Issue #13, #14). Tamamlandıklarında bu tablo güncellenir.
+Senaryo 2 ve Senaryo 3 Issue #13 ve #14 ile tamamlanmıştır (PR #15, #16). Bu akışlar sunucu tarafında ve testlerle hazırdır; web arayüzünde henüz ekranları yoktur, otomatik API dokümantasyonundan (`/docs`) kullanılabilir.
 
 ## Sonuçlar (Consequences)
 - Sunumda dokümanın temel başarı kriteri (eşzamanlılıkta tutarlılık) çalışan kod ve testlerle gösterilebilir.

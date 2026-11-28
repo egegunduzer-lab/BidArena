@@ -35,6 +35,9 @@ package "Backend (FastAPI, Python)  -  backend/" {
     [Teklif REST Router\napp/api/bids.py] as BidsAPI
     [Listeleme Router\napp/api/auctions.py] as ListAPI
     [İlan / Kota Router\napp/api/listings.py] as ListingAPI
+    [Randevu / Teslim Router\napp/api/appointments.py] as ApptAPI
+    [Yedek Alıcı Router\napp/api/backup_offers.py] as BackupAPI
+    [Güven Puanı Router\napp/api/users.py] as UsersAPI
     [Canlı Yayın WebSocket\napp/api/realtime.py] as WSAPI
     [İstek / Yanıt Şemaları\n(Pydantic)\napp/schemas.py] as Schemas
   }
@@ -45,13 +48,16 @@ package "Backend (FastAPI, Python)  -  backend/" {
     [AuctionCloser\napp/services/auction_service.py] as Closer
     [AuctionQueries\n(salt okuma)\napp/services/auction_queries.py] as Queries
     [ListingService\n(ilan kotası)\napp/services/listing_service.py] as ListingSvc
+    [AppointmentService\n(randevu, tek kullanımlık kod,\nçift onay)\napp/services/appointment_service.py] as ApptSvc
+    [BackupOfferService\n(yedek alıcı daveti)\napp/services/backup_offer_service.py] as BackupSvc
+    [TrustScoreService\napp/services/trust_service.py] as TrustSvc
     [İş Kuralı Hataları\napp/services/errors.py] as Errors
-  }
 
-  package "Alan Mantığı" {
-    interface "ITrustScoreStrategy" as ITrust
-    [BuyerTrustStrategy] as BuyerTrust
-    [SellerTrustStrategy] as SellerTrust
+    package "Strategy  -  app/core/trust_strategy.py" {
+      interface "ITrustScoreStrategy" as ITrust
+      [BuyerTrustStrategy] as BuyerTrust
+      [SellerTrustStrategy] as SellerTrust
+    }
   }
 
   package "Çekirdek / Altyapı  -  app/core/" {
@@ -84,6 +90,13 @@ ListAPI --> Queries : list_auctions()
 ListingAPI --> ListingSvc : create_listing()\nquota_status()
 ListingSvc --> Models : subscriptions FOR UPDATE\n(kota yarışı)
 Queries --> Models : SELECT (kilit yok)
+ApptAPI --> ApptSvc : propose / accept / issue_code\nverify_code / confirm_delivery
+ApptSvc --> Models : appointments FOR UPDATE
+BackupAPI --> BackupSvc : invite_next() / respond()
+BackupSvc --> Models : auctions FOR UPDATE
+UsersAPI --> TrustSvc : calculate_score()
+TrustSvc --> ITrust : party'ye göre strateji seçer
+TrustSvc --> Models : doğrulanmış trust_events
 BidsAPI --> BidService : place_bid()\nset_auto_bid_limit()\nget_state()
 BidsAPI --> Errors : hata -> HTTP kodu
 BidsAPI --> WSManager : commit sonrası\nNEW_BID yayını
@@ -99,6 +112,7 @@ Closer --> Models : FOR UPDATE SKIP LOCKED\n+ bitiş yeniden kontrolü (ADR-03)
 ' --- Zamanlayıcı
 Scheduler --> Closer : run_once()\nher N saniyede
 Scheduler --> WSManager : AUCTION_CLOSED /\nAUCTION_STARTED yayını
+Scheduler --> BackupSvc : expire_due()\nsüresi dolan davetler
 
 ' --- Strateji
 ITrust <|.. BuyerTrust
@@ -107,7 +121,6 @@ ITrust <|.. SellerTrust
 ' --- Katmanları yukarıdan aşağıya hizala
 BidsAPI -[hidden]down-> BidService
 BidService -[hidden]down-> Models
-Closer -[hidden]right-> ITrust
 Models -[hidden]right-> DB
 DB -[hidden]down-> PG
 
@@ -117,7 +130,8 @@ DB --> PG : psycopg2 (TCP 5432)
 
 legend bottom right
   **Notlar**
-  * ITrustScoreStrategy (Strategy deseni) tanımlı, henüz bir servis veya API tarafından kullanılmıyor.
+  * Strategy: TrustScoreService, alıcı / satıcı için ilgili ITrustScoreStrategy uygulamasını seçer.
+  * Randevu, teslim ve yedek alıcı işlemleri yalnızca API'de; web arayüzünde ekranı yok.
   * ConnectionManager bağlantıları süreç belleğinde tutar: tek Uvicorn süreci için doğru;
     birden fazla süreçte yayın için Redis Pub/Sub gibi ortak bir kanal gerekir.
   * <<planlanan>>: henüz kodda olmayan bileşen.
