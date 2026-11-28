@@ -9,15 +9,19 @@ Toplam süre 7–8 dakika. Slaytlar 13 adet; her slaytın konuşmacı notunda ö
 | 1 | Kapak | Hüseyin | 0:15 |
 | 2 | Projenin amacı ve dört senaryo | Hüseyin | 0:30 |
 | 3 | Prototipte çalışan modüller | Yağız | 0:30 |
-| 4 | Katmanlı mimari | Ege | 0:50 |
+| 4 | Katmanlı mimari | Ege; veri katmanını Yağız tamamlar (şema, kısıtlar, trigger) | 0:40 + 0:10 |
 | 5 | Eşzamanlı teklif: satır kilidi (ADR-02) | Ege | 0:50 |
 | 6 | Kanıt: eşzamanlılık testleri | Ege | 0:30 |
 | 7 | Kapanış ile son dakika teklifinin yarışı (ADR-03) | Ege | 0:40 |
 | 8 | Tasarım desenleri ve SOLID | Hüseyin | 0:45 |
 | 9 | Senaryo 2 ve 3: teslim ve yedek alıcı | Yağız | 0:35 |
-| 10 | Test, kalite ve süreç | Yağız | 0:25 |
-| 11 | Canlı demo | Ege (Hüseyin arayüzü, Yağız kuralları anlatır) | 2:00 |
-| 12 | Kapsam kararları ve sonraki adımlar (ADR-04) | Hüseyin | 0:20 |
+| 10 | Test, kalite ve süreç | Yağız (test yaklaşımı, Senaryo 2–3 testleri) + Ege (CI, kuralı kaldırma kontrolleri) | 0:30 |
+| 11 | Canlı demo | Ege yönetir; Hüseyin adımları teklif sequence diyagramına bağlar; Yağız reddedilen kuralları anlatır | 2:00 |
+| 12 | Kapsam kararları ve sonraki adımlar (ADR-04, PWA) | Ege | 0:20 |
+
+Dağılım ilkesi: herkes kendi yazdığı kodu ve dokümanı anlatır (git geçmişiyle uyumlu). Hüseyin: Strategy, sınıf ve sequence diyagramları. Yağız: şema/modeller, randevu ve yedek alıcı. Ege: teklif motoru, kapanış, kota, CI, ADR'ler, arayüz ve PWA.
+
+**Hazırlık notu:** Slayt 8'deki Observer satırı (`ConnectionManager`) Ege'nin kodu; Hüseyin sunumdan önce Ege ile üzerinden geçsin. State deseni sorulursa: randevu ve davet durumları ayrı State sınıflarıyla değil, izin verilen geçişleri tanımlayan kurallar ve satır kilidiyle yönetiliyor.
 | 13 | Teşekkürler / sorular | Hep birlikte | – |
 
 ## Demo hazırlığı (sunumdan 10 dakika önce)
