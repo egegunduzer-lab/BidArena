@@ -132,3 +132,39 @@ class CodeExpired(CodeError):
     """Kod yok, süresi dolmuş, kullanılmış ya da deneme hakkı bitmiş; alıcı yeni kod almalı."""
 
     code = "CODE_EXPIRED"
+
+
+# ------------------------------------------------------------ yedek alıcı
+class BackupOfferError(DomainError):
+    """Yedek alıcı daveti hatalarının temel sınıfı."""
+
+    code = "BACKUP_OFFER_ERROR"
+
+
+class BackupOfferNotFound(BackupOfferError):
+    code = "BACKUP_OFFER_NOT_FOUND"
+
+
+class NotAuctionSeller(BackupOfferError):
+    """Yedek alıcı sürecini yalnızca ilanın satıcısı başlatabilir."""
+
+    code = "NOT_AUCTION_SELLER"
+
+
+class NotOfferRecipient(BackupOfferError):
+    """Daveti yalnızca davet edilen kullanıcı yanıtlayabilir."""
+
+    code = "NOT_OFFER_RECIPIENT"
+
+
+class BackupNotAvailable(BackupOfferError):
+    """Yedek davet şu an gönderilemez (satış sürüyor, tamamlandı ya da
+    zaten yanıt bekleyen bir davet var)."""
+
+    code = "BACKUP_NOT_AVAILABLE"
+
+
+class OfferNotPending(BackupOfferError):
+    """Davet artık yanıt beklemiyor (yanıtlanmış ya da süresi dolmuş)."""
+
+    code = "OFFER_NOT_PENDING"
